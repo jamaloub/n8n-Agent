@@ -3,18 +3,46 @@ name: n8n Playwright Dispatch
 
 on:
   workflow_dispatch:
+
+on:
+  workflow_dispatch:
     inputs:
+      action:
+        description: "Playwright Agent action"
+        required: true
+        type: choice
+        options:
+          - plan
+          - generate
+          - run
+          - heal
+          - full
+        default: run
+
+      url:
+        description: "Website URL"
+        required: false
+        type: string
+        default: ""
+
+      task:
+        description: "Test instruction"
+        required: false
+        type: string
+        default: ""
+
       spec:
-        description: "Testdatei oder Ordner unter tests (leer = alle)"
+        description: "Playwright test file or folder"
         required: false
         type: string
         default: ""
 
       grep:
-        description: "Testname oder Tag-Filter (leer = alle)"
+        description: "Test name or tag filter"
         required: false
         type: string
         default: ""
+
 
 permissions:
   contents: read
