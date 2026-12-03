@@ -3,9 +3,6 @@ name: n8n Playwright Dispatch
 
 on:
   workflow_dispatch:
-
-on:
-  workflow_dispatch:
     inputs:
       action:
         description: "Playwright Agent action"
