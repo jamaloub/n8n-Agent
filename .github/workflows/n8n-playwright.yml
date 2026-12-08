@@ -38,7 +38,7 @@ on:
         default: ""
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
 
@@ -137,9 +137,9 @@ jobs:
       - name: Run Playwright Planner Agent
         shell: bash
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          TARGET_URL: ${{ inputs.url }}
-          TEST_TASK: ${{ inputs.task }}
+           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+           TARGET_URL: ${{ inputs.url }}
+           TEST_TASK: ${{ inputs.task }}
         run: |
           set -euo pipefail
 
