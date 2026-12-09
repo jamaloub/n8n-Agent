@@ -10,7 +10,9 @@ on:
         type: choice
         options:
           - plan
+          - generate
           - run
+          - full
         default: run
 
       url:
@@ -67,8 +69,9 @@ jobs:
       - name: Run selected Playwright tests
         shell: bash
         env:
-          SPEC: ${{ inputs.spec }}
-          GREP: ${{ inputs.grep }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          TARGET_URL: ${{ inputs.url }}
+          TEST_TASK: ${{ inputs.task }}
         run: |
           set -euo pipefail
 
@@ -107,7 +110,10 @@ jobs:
 
   # Create test plans using Playwright Planner
   planner:
-    if: ${{ inputs.action == 'plan' }}
+    if: ${{ inputs.action == 'plan' || inputs.action == 'full' }}
+    outputs:
+    plan_branch: ${{ steps.commit_plan.outputs.plan_branch }}
+    plan_file: ${{ steps.commit_plan.outputs.plan_file }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -190,13 +196,17 @@ jobs:
             --silent \
             --allow-tool='playwright-test'
 
+      - 
       - name: Commit plan to a separate branch
+        id: commit_plan
         shell: bash
         run: |
           set -euo pipefail
 
-          if ! find specs -type f -name '*.md' -print -quit | grep -q .; then
-            echo "Planner did not create a Markdown plan."
+          PLAN_FILE="$(git ls-files --others --exclude-standard specs/ | grep -E '\.md$' | head -n 1 || true)"
+
+          if [[ -z "$PLAN_FILE" || ! -s "$PLAN_FILE" ]]; then
+            echo "No new Markdown test plan found."
             exit 1
           fi
 
@@ -207,15 +217,10 @@ jobs:
             "41898282+github-actions[bot]@users.noreply.github.com"
 
           git switch -c "$PLAN_BRANCH"
-          git add specs/
-
-          if git diff --cached --quiet; then
-            echo "No new plan changes found."
-            exit 1
-          fi
-
-          git commit -m "Add Playwright test plan ${GITHUB_RUN_ID}"
+          git add "$PLAN_FILE"
+          git commit -m "Add Playwright plan ${GITHUB_RUN_ID}"
           git push --set-upstream origin "$PLAN_BRANCH"
 
-          echo "Plan saved to branch: $PLAN_BRANCH" \
-            >> "$GITHUB_STEP_SUMMARY"
+          echo "plan_branch=$PLAN_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "plan_file=$PLAN_FILE" >> "$GITHUB_OUTPUT"
+
